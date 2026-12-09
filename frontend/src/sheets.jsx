@@ -179,7 +179,10 @@ const PLAN_COPY = {
   ppl: () => ({ name: t('Push / Pull / Legs'), about: t('Push, pull and legs each get their own day.') }),
   'upper-lower': () => ({ name: t('Upper / Lower'), about: t('Upper body twice, lower body twice.') }),
   'full-body': () => ({ name: t('Full Body'), about: t('Three sessions, the whole body each time.') }),
-  '5x5': () => ({ name: t('5×5'), about: t('Five sets of five on the main barbell lifts.') })
+  '5x5': () => ({ name: t('5×5'), about: t('Five sets of five on the main barbell lifts.') }),
+  'home-dumbbell': () => ({ name: t('Home Dumbbell'), about: t('Upper and lower days with just dumbbells. No bench needed.') }),
+  'dumbbell-full-body': () => ({ name: t('Dumbbell Full Body'), about: t('Three whole-body sessions with a pair of dumbbells.') }),
+  bodyweight: () => ({ name: t('Bodyweight'), about: t('No equipment. A chair and a sturdy table are enough.') })
 }
 
 // Adds the plan's routines (reusing one you already have under the same name) and puts them on

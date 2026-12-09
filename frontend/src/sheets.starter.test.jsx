@@ -53,8 +53,10 @@ describe('starter plan chooser', () => {
     starterPlanSheet()
     const host = renderTop()
     expect([...host.querySelectorAll('.item .tt')].map(el => el.textContent))
-      .toEqual(['Push / Pull / Legs', 'Upper / Lower', 'Full Body', '5×5'])
+      .toEqual(['Push / Pull / Legs', 'Upper / Lower', 'Full Body', '5×5', 'Home Dumbbell', 'Dumbbell Full Body', 'Bodyweight'])
     expect(rowFor(host, 'Upper / Lower').querySelector('.ss').textContent).toContain('4 days per week')
+    expect(rowFor(host, 'Home Dumbbell').querySelector('.ss').textContent).toContain('4 days per week')
+    expect(rowFor(host, 'Bodyweight').querySelector('.ss').textContent).toContain('3 days per week')
   })
 
   it('loads straight away when the plan’s weekdays are free, without asking', () => {
