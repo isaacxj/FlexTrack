@@ -4,6 +4,20 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  'A second reminder 3 hours later, if nothing is logged.': 'Um segundo lembrete 3 horas depois, se nada for registrado.',
+  'A warning on the last two days of a week with no workout yet.': 'Um aviso nos dois últimos dias de uma semana ainda sem treino.',
+  'Dumbbell Full Body': 'Corpo inteiro com halteres',
+  'Follow up if I haven’t trained': 'Insistir se eu não treinar',
+  'Home Dumbbell': 'Halteres em casa',
+  'Keep nudging me': 'Continue insistindo',
+  'Last day to keep your streak. Any workout counts.': 'Último dia para manter a sequência. Qualquer treino conta.',
+  'No break after 3 missed days in a row.': 'Sem pausa depois de 3 dias perdidos seguidos.',
+  'No equipment. A chair and a sturdy table are enough.': 'Sem equipamento. Uma cadeira e uma mesa firme bastam.',
+  'No workout this week yet. Train by tomorrow to keep your streak.': 'Nenhum treino nesta semana ainda. Treine até amanhã para manter a sequência.',
+  'One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30, every time you miss one.': 'Um lembrete à noite em um dia planejado sem nada registrado, entre 20:00 e 21:30, toda vez que você perder um.',
+  'Protect my streak': 'Proteger minha sequência',
+  'Three whole-body sessions with a pair of dumbbells.': 'Três treinos de corpo inteiro com um par de halteres.',
+  'Upper and lower days with just dumbbells. No bench needed.': 'Dias de superiores e inferiores só com halteres. Não precisa de banco.',
   'The search finds it by these too. Separate them with commas.': 'A busca também encontra o exercício por estes. Separe com vírgulas.',
   'Save names': 'Salvar nomes',
   'Handy when you compare with another app. Records ignore warm-ups either way.': 'Ajuda quando você compara com outro app. Os recordes ignoram o aquecimento de qualquer jeito.',

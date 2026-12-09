@@ -27,15 +27,33 @@ const APPROVED = {
     [3, '5×5 B', [['0085', 5, 5], ['0426', 5, 5], ['2330', 5, 5]]],
     [5, '5×5 C', [['0739', 5, 5], ['0047', 5, 5], ['1323', 5, 5]]],
   ],
+  'home-dumbbell': [
+    [1, 'Home Upper A', [['2982', 3, 10], ['0293', 3, 10], ['0426', 3, 10], ['0334', 3, 12], ['0294', 2, 12], ['2188', 2, 12]]],
+    [2, 'Home Lower A', [['1760', 4, 10], ['1459', 3, 10], ['0381', 3, 10], ['3335', 3, 12], ['0409', 3, 12], ['0276', 3, 10]]],
+    [4, 'Home Upper B', [['2393', 3, 10], ['0662', 3, 12], ['3972', 3, 10], ['4149', 3, 12], ['0313', 2, 12], ['0333', 2, 12], ['2487', 2, 15]]],
+    [5, 'Home Lower B', [['2290', 3, 10], ['0432', 3, 10], ['5121', 3, 12], ['0431', 3, 10], ['4742', 3, 12], ['3449', 3, 16]]],
+  ],
+  'dumbbell-full-body': [
+    [1, 'Dumbbell Full Body A', [['1760', 3, 10], ['2982', 3, 10], ['0293', 3, 10], ['0426', 2, 10], ['1459', 3, 10], ['0294', 2, 12]]],
+    [3, 'Dumbbell Full Body B', [['0381', 3, 10], ['0662', 3, 12], ['2393', 3, 10], ['0334', 3, 12], ['3335', 3, 12], ['2188', 2, 12]]],
+    [5, 'Dumbbell Full Body C', [['5121', 3, 12], ['3972', 3, 10], ['0432', 3, 10], ['4149', 2, 12], ['0313', 2, 12], ['3449', 3, 16]]],
+  ],
+  bodyweight: [
+    [1, 'Bodyweight A', [['1197', 3, 15], ['0662', 3, 12], ['3381', 3, 10], ['0612', 3, 10], ['2921', 3, 8], ['0276', 3, 10]]],
+    [3, 'Bodyweight B', [['0781', 3, 10], ['0283', 3, 8], ['3506', 3, 12], ['2072', 3, 15], ['3387', 3, 10], ['1163', 3, 12]]],
+    [5, 'Bodyweight C', [['0514', 3, 10], ['0259', 3, 10], ['3444', 3, 10], ['3436', 3, 12], ['3018', 3, 20], ['6211', 3, 16]]],
+  ],
 }
 
 const shape = r => r.ex.map(e => [e.id, e.sets, e.reps])
 
 describe('starter plan catalog', () => {
-  it('offers exactly the four plans, with the day count read off the schedule', () => {
+  it('offers exactly the seven plans, with the day count read off the schedule', () => {
     expect(starterPlanOptions()).toEqual([
       { id: 'ppl', days: 3 }, { id: 'upper-lower', days: 4 },
       { id: 'full-body', days: 3 }, { id: '5x5', days: 3 },
+      { id: 'home-dumbbell', days: 4 }, { id: 'dumbbell-full-body', days: 3 },
+      { id: 'bodyweight', days: 3 },
     ])
     for (const { id, days } of starterPlanOptions()) expect(starterPlanDays(id)).toHaveLength(days)
   })
@@ -185,5 +203,35 @@ describe('fitting a starter plan to equipment', () => {
     const fitted = buildStarterPlan('5x5', [])
     const have = new Set(fitted.routines.map(r => r.id))
     for (const { routineId } of fitted.schedule) expect(have.has(routineId)).toBe(true)
+  })
+})
+
+describe('home plans', () => {
+  const kit = (planId, equipment) => buildStarterPlan(planId).routines.flatMap(r => r.ex.map(e => EXIDX[e.id]))
+    .filter(ex => !eqAvailable(equipment, ex)).map(ex => ex.n)
+
+  it('the dumbbell plans need nothing but dumbbells: no bench, rack or pull-up bar', () => {
+    expect(kit('home-dumbbell', ['dumbbell'])).toEqual([])
+    expect(kit('dumbbell-full-body', ['dumbbell'])).toEqual([])
+  })
+
+  it('the bodyweight plan needs no equipment at all', () => {
+    expect(kit('bodyweight', [])).toEqual([])
+  })
+
+  it('has no timed holds or cardio, which a sets-and-reps routine cannot log', () => {
+    for (const planId of ['home-dumbbell', 'dumbbell-full-body', 'bodyweight']) {
+      for (const r of buildStarterPlan(planId).routines) {
+        for (const e of r.ex) {
+          expect(EXIDX[e.id].hd, e.id).toBeFalsy()
+          expect(EXIDX[e.id].bp, e.id).not.toBe('cardio')
+        }
+      }
+    }
+  })
+
+  it('fits a dumbbells-only profile without swapping anything', () => {
+    expect(buildStarterPlan('home-dumbbell', ['dumbbell']).fit).toEqual({ swapped: 0, dropped: 0 })
+    expect(buildStarterPlan('bodyweight', []).fit).toEqual({ swapped: 0, dropped: 0 })
   })
 })

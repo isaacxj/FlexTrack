@@ -34,13 +34,37 @@ const FIVE_BY_FIVE = [
   ['5x5-c', '5×5 C', 'barbell', [['0739', 5, 5], ['0047', 5, 5], ['1323', 5, 5]]]
 ]
 
+// Home plans. Dumbbells and the floor, nothing else: no bench, rack or pull-up bar. A chair and a
+// sturdy table stand in where a move needs something to sit on or hang under.
+const HOME_DUMBBELL = [
+  ['home-upper-a', 'Home Upper A', 'dumbbell', [['2982', 3, 10], ['0293', 3, 10], ['0426', 3, 10], ['0334', 3, 12], ['0294', 2, 12], ['2188', 2, 12]]],
+  ['home-lower-a', 'Home Lower A', 'legs', [['1760', 4, 10], ['1459', 3, 10], ['0381', 3, 10], ['3335', 3, 12], ['0409', 3, 12], ['0276', 3, 10]]],
+  ['home-upper-b', 'Home Upper B', 'dumbbell', [['2393', 3, 10], ['0662', 3, 12], ['3972', 3, 10], ['4149', 3, 12], ['0313', 2, 12], ['0333', 2, 12], ['2487', 2, 15]]],
+  ['home-lower-b', 'Home Lower B', 'legs', [['2290', 3, 10], ['0432', 3, 10], ['5121', 3, 12], ['0431', 3, 10], ['4742', 3, 12], ['3449', 3, 16]]]
+]
+
+const DUMBBELL_FULL_BODY = [
+  ['db-a', 'Dumbbell Full Body A', 'dumbbell', [['1760', 3, 10], ['2982', 3, 10], ['0293', 3, 10], ['0426', 2, 10], ['1459', 3, 10], ['0294', 2, 12]]],
+  ['db-b', 'Dumbbell Full Body B', 'dumbbell', [['0381', 3, 10], ['0662', 3, 12], ['2393', 3, 10], ['0334', 3, 12], ['3335', 3, 12], ['2188', 2, 12]]],
+  ['db-c', 'Dumbbell Full Body C', 'dumbbell', [['5121', 3, 12], ['3972', 3, 10], ['0432', 3, 10], ['4149', 2, 12], ['0313', 2, 12], ['3449', 3, 16]]]
+]
+
+const BODYWEIGHT = [
+  ['bw-a', 'Bodyweight A', 'figureStrength', [['1197', 3, 15], ['0662', 3, 12], ['3381', 3, 10], ['0612', 3, 10], ['2921', 3, 8], ['0276', 3, 10]]],
+  ['bw-b', 'Bodyweight B', 'figureStrength', [['0781', 3, 10], ['0283', 3, 8], ['3506', 3, 12], ['2072', 3, 15], ['3387', 3, 10], ['1163', 3, 12]]],
+  ['bw-c', 'Bodyweight C', 'figureStrength', [['0514', 3, 10], ['0259', 3, 10], ['3444', 3, 10], ['3436', 3, 12], ['3018', 3, 20], ['6211', 3, 16]]]
+]
+
 // [weekday, routineKey] — weekday is a DAYN index, so 1 is Monday. Fixed weeks only: every
 // plan repeats the same seven days, which is all the weekly plan model can represent.
 const PLANS = {
   ppl: { routines: PPL, schedule: [[1, 'push'], [3, 'pull'], [5, 'legs']] },
   'upper-lower': { routines: UPPER_LOWER, schedule: [[1, 'upper-a'], [2, 'lower-a'], [4, 'upper-b'], [5, 'lower-b']] },
   'full-body': { routines: FULL_BODY, schedule: [[1, 'fb-a'], [3, 'fb-b'], [5, 'fb-c']] },
-  '5x5': { routines: FIVE_BY_FIVE, schedule: [[1, '5x5-a'], [3, '5x5-b'], [5, '5x5-c']] }
+  '5x5': { routines: FIVE_BY_FIVE, schedule: [[1, '5x5-a'], [3, '5x5-b'], [5, '5x5-c']] },
+  'home-dumbbell': { routines: HOME_DUMBBELL, schedule: [[1, 'home-upper-a'], [2, 'home-lower-a'], [4, 'home-upper-b'], [5, 'home-lower-b']] },
+  'dumbbell-full-body': { routines: DUMBBELL_FULL_BODY, schedule: [[1, 'db-a'], [3, 'db-b'], [5, 'db-c']] },
+  bodyweight: { routines: BODYWEIGHT, schedule: [[1, 'bw-a'], [3, 'bw-b'], [5, 'bw-c']] }
 }
 
 const build = routines =>

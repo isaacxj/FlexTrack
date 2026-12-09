@@ -258,6 +258,10 @@ button.conn:active{filter:brightness(1.12)}
 .conn-bar.quiet .conn-row{display:flex;align-items:center;gap:2px}
 .conn-x{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:99px;color:var(--label-3);font-size:12px}
 .conn-x:active{background:var(--surface-2)}
+.conn-bar:not(.quiet) .conn-row{display:flex;align-items:center;gap:6px;touch-action:pan-y}
+.conn-bar:not(.quiet) .conn{flex:1;min-width:0}
+.conn-dismiss{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:99px;color:var(--label-3);font-size:12px}
+.conn-dismiss:active{background:var(--surface-2)}
 :root[data-theme="light"] .conn-bar:not(.quiet) .conn-a{background:var(--surface)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .conn-bar{background:var(--bg)}
