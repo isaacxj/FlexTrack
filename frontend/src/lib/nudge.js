@@ -96,13 +96,15 @@ function missed(S, iso) {
 
 /**
  * The routine ids to nudge about on `iso`, or null: not a missed day, or already 3 missed days in
- * a row since the last workout (back-off). Workouts dated after `iso` are not looked at, so the
+ * a row since the last workout (back-off, unless `reminder.relentless` is on). Workouts dated after `iso` are not looked at, so the
  * phone can ask about future dates and get the back-off of a break that simply goes on.
  */
 export function nudgeFor(state, iso) {
   const S = norm(state)
   const ids = missed(S, iso)
   if (!ids.length) return null
+  // "Keep nudging me": no back-off, every missed planned day gets its nudge.
+  if (state?.reminder?.relentless === true) return ids
   const last = S.workouts.reduce((m, w) => (typeof w.d === 'string' && w.d < iso && w.d > m ? w.d : m), '')
   let misses = 0
   let d = dayBefore(iso)
