@@ -2681,4 +2681,16 @@ export default {
   'Protect my streak': 'আমার স্ট্রিক রক্ষা করুন',
   'Three whole-body sessions with a pair of dumbbells.': 'এক জোড়া ডাম্বেল দিয়ে তিনটি ফুল বডি সেশন।',
   'Upper and lower days with just dumbbells. No bench needed.': 'শুধু ডাম্বেল দিয়ে আপার ও লোয়ার বডির দিন। বেঞ্চ লাগবে না।',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'হোম স্ক্রিন উইজেট',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'বিনামূল্যের Scriptable অ্যাপের মাধ্যমে iPhone-এর হোম স্ক্রিনে আপনার ট্রেনিংয়ের হিটম্যাপ।',
+  'Widget token': 'উইজেট টোকেন',
+  'Create token': 'টোকেন তৈরি করুন',
+  'Revoke': 'বাতিল করুন',
+  'Copy widget script': 'উইজেট স্ক্রিপ্ট কপি করুন',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'স্ক্রিপ্টে আপনার সার্ভার এবং এই টোকেন আছে। এখনই কপি করুন: টোকেনটি কেবল একবারই দেখানো হয়।',
+  'To copy the script again, create a new token. The old one stops working.': 'স্ক্রিপ্টটি আবার কপি করতে একটি নতুন টোকেন তৈরি করুন। পুরোনোটি আর কাজ করবে না।',
+  'Widget script copied': 'উইজেট স্ক্রিপ্ট কপি হয়েছে',
+  'Widget token revoked': 'উইজেট টোকেন বাতিল হয়েছে',
+  'Not used yet': 'এখনও ব্যবহার হয়নি',
 }

@@ -1684,6 +1684,18 @@ export const PT_BR_OVERRIDES = {
   'App icon': 'Ícone do app',
   'Just for this phone. Some home screens take a moment to catch up.': 'Só para este celular. Algumas telas iniciais demoram um pouco para perceber.',
   'Try the Halloween app icon': 'Experimente o ícone de Halloween do app',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'Widget da tela inicial',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'Seu mapa de treinos na tela inicial do iPhone, com o app gratuito Scriptable.',
+  'Widget token': 'Token do widget',
+  'Create token': 'Criar token',
+  'Revoke': 'Revogar',
+  'Copy widget script': 'Copiar script do widget',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'O script tem seu servidor e este token. Copie agora: o token só aparece uma vez.',
+  'To copy the script again, create a new token. The old one stops working.': 'Para copiar o script de novo, crie um token novo. O antigo para de funcionar.',
+  'Widget script copied': 'Script do widget copiado',
+  'Widget token revoked': 'Token do widget revogado',
+  'Not used yet': 'Ainda não usado',
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

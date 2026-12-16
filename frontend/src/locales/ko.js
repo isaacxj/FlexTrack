@@ -2602,4 +2602,16 @@ export default {
   'Protect my streak': '연속 기록 지키기',
   'Three whole-body sessions with a pair of dumbbells.': '덤벨 한 쌍으로 하는 전신 운동 세 번.',
   'Upper and lower days with just dumbbells. No bench needed.': '덤벨만으로 하는 상체·하체 날. 벤치가 필요 없어요.',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': '홈 화면 위젯',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': '무료 Scriptable 앱으로 iPhone 홈 화면에 운동 히트맵을 표시합니다.',
+  'Widget token': '위젯 토큰',
+  'Create token': '토큰 만들기',
+  'Revoke': '해지',
+  'Copy widget script': '위젯 스크립트 복사',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': '스크립트에는 서버 주소와 이 토큰이 들어 있습니다. 지금 복사하세요. 토큰은 한 번만 표시됩니다.',
+  'To copy the script again, create a new token. The old one stops working.': '스크립트를 다시 복사하려면 새 토큰을 만드세요. 이전 토큰은 더 이상 작동하지 않습니다.',
+  'Widget script copied': '위젯 스크립트를 복사했습니다',
+  'Widget token revoked': '위젯 토큰을 해지했습니다',
+  'Not used yet': '아직 사용 안 함',
 }

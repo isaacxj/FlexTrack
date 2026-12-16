@@ -2599,4 +2599,16 @@ export default {
   "Protect my streak": "Берегти мою серію",
   "Three whole-body sessions with a pair of dumbbells.": "Три тренування на все тіло з парою гантелей.",
   "Upper and lower days with just dumbbells. No bench needed.": "Дні на верх і низ тіла лише з гантелями. Лава не потрібна.",
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'Віджет для екрана «Дім»',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'Твоя теплова карта тренувань на екрані «Дім» iPhone через безкоштовний застосунок Scriptable.',
+  'Widget token': 'Токен віджета',
+  'Create token': 'Створити токен',
+  'Revoke': 'Відкликати',
+  'Copy widget script': 'Скопіювати скрипт віджета',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'У скрипті твій сервер і цей токен. Скопіюй його зараз: токен показується лише один раз.',
+  'To copy the script again, create a new token. The old one stops working.': 'Щоб знову скопіювати скрипт, створи новий токен. Старий перестане працювати.',
+  'Widget script copied': 'Скрипт віджета скопійовано',
+  'Widget token revoked': 'Токен віджета відкликано',
+  'Not used yet': 'Ще не використовувався',
 }

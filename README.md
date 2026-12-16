@@ -73,6 +73,29 @@ docker run --rm -v "$PWD/data":/data:ro -v "$HOME":/out alpine tar czf /out/flex
 The [self-hosting guide](docs/SELF_HOSTING.md) and the rest of [docs/](docs/README.md) are
 openGym's and apply here unchanged.
 
+## Home Screen widget
+
+The heatmap from the Stats screen, on the iPhone Home Screen, through the free
+[Scriptable](https://apps.apple.com/app/scriptable/id1405459188) app. No Apple Developer account
+and no app build: Scriptable runs [contrib/scriptable/flextrack-heatmap.js](contrib/scriptable/flextrack-heatmap.js).
+
+1. Install Scriptable from the App Store.
+2. In FlexTrack in a browser, open **Settings → Data & backup → Home Screen widget**, tap
+   **Create token**, then **Copy widget script**. The copy has the server address and the token
+   filled in; the token is shown only this once.
+3. In Scriptable, tap **+**, paste, and name the script `FlexTrack`.
+4. Long-press the Home Screen, tap **Edit → Add Widget → Scriptable**, pick small, medium or
+   large, and add it. Long-press the widget, **Edit Widget**, and set **Script** to `FlexTrack`.
+
+Small shows about 8 weeks and the week streak, medium about 18 weeks with the streak and this
+week's workouts against the plan, large about 26 weeks with months and today's plan. It refreshes
+about every 30 minutes and opens FlexTrack when tapped. Without Tailscale on, it keeps showing the
+last heatmap it got, marked "offline".
+
+The token can only read the widget's endpoint (`GET /api/widget/heatmap`): the heatmap's shades,
+the streak, this week's count, today's plan name and the accent colour. **Revoke** in the same
+card turns it off at once, and so does **Sign out everywhere**.
+
 ## Development
 
 Tests and builds need Node 22. Without Node on the host, run them in a container:

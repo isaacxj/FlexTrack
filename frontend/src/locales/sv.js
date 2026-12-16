@@ -2649,4 +2649,16 @@ export default {
   'Protect my streak': 'Skydda min svit',
   'Three whole-body sessions with a pair of dumbbells.': 'Tre helkroppspass med ett par hantlar.',
   'Upper and lower days with just dumbbells. No bench needed.': 'Över- och underkroppsdagar med bara hantlar. Ingen bänk behövs.',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'Widget för hemskärmen',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'Din träningsvärmekarta på iPhonens hemskärm, via den kostnadsfria appen Scriptable.',
+  'Widget token': 'Widgettoken',
+  'Create token': 'Skapa token',
+  'Revoke': 'Återkalla',
+  'Copy widget script': 'Kopiera widgetskriptet',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'Skriptet innehåller din server och den här token. Kopiera det nu: token visas bara en gång.',
+  'To copy the script again, create a new token. The old one stops working.': 'Skapa en ny token för att kopiera skriptet igen. Den gamla slutar fungera.',
+  'Widget script copied': 'Widgetskriptet kopierat',
+  'Widget token revoked': 'Widgettoken återkallad',
+  'Not used yet': 'Inte använd än',
 }
