@@ -2613,4 +2613,16 @@ export default {
   'Protect my streak': 'ปกป้องสถิติต่อเนื่องของฉัน',
   'Three whole-body sessions with a pair of dumbbells.': 'สามเซสชันทั้งตัวด้วยดัมเบลหนึ่งคู่',
   'Upper and lower days with just dumbbells. No bench needed.': 'วันฝึกท่อนบนและท่อนล่างด้วยดัมเบลเท่านั้น ไม่ต้องใช้ม้านั่ง',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'วิดเจ็ตหน้าจอโฮม',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'แผนที่ความร้อนการฝึกของคุณบนหน้าจอโฮมของ iPhone ผ่านแอป Scriptable ที่ใช้งานได้ฟรี',
+  'Widget token': 'โทเค็นวิดเจ็ต',
+  'Create token': 'สร้างโทเค็น',
+  'Revoke': 'เพิกถอน',
+  'Copy widget script': 'คัดลอกสคริปต์วิดเจ็ต',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'สคริปต์มีเซิร์ฟเวอร์ของคุณและโทเค็นนี้ คัดลอกตอนนี้เลย: โทเค็นจะแสดงเพียงครั้งเดียว',
+  'To copy the script again, create a new token. The old one stops working.': 'หากต้องการคัดลอกสคริปต์อีกครั้ง ให้สร้างโทเค็นใหม่ โทเค็นเก่าจะใช้ไม่ได้อีก',
+  'Widget script copied': 'คัดลอกสคริปต์วิดเจ็ตแล้ว',
+  'Widget token revoked': 'เพิกถอนโทเค็นวิดเจ็ตแล้ว',
+  'Not used yet': 'ยังไม่ได้ใช้',
 }

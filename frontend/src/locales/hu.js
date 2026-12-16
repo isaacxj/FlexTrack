@@ -2605,4 +2605,16 @@ export default {
   'Protect my streak': 'Védd a sorozatom',
   'Three whole-body sessions with a pair of dumbbells.': 'Három teljes testes edzés egy pár kézisúlyzóval.',
   'Upper and lower days with just dumbbells. No bench needed.': 'Felső- és alsótest napok csak kézisúlyzóval. Pad nem kell.',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'Főképernyő-widget',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'Az edzés-hőtérképed az iPhone főképernyőjén, az ingyenes Scriptable appal.',
+  'Widget token': 'Widget-token',
+  'Create token': 'Token létrehozása',
+  'Revoke': 'Visszavonás',
+  'Copy widget script': 'Widget-szkript másolása',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'A szkriptben benne van a szervered és ez a token. Másold ki most: a token csak egyszer jelenik meg.',
+  'To copy the script again, create a new token. The old one stops working.': 'A szkript újbóli másolásához hozz létre új tokent. A régi ezután nem működik.',
+  'Widget script copied': 'Widget-szkript kimásolva',
+  'Widget token revoked': 'Widget-token visszavonva',
+  'Not used yet': 'Még nem használt',
 }

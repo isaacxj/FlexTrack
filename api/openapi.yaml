@@ -1768,6 +1768,130 @@ paths:
               example: { error: "date must be YYYY-MM-DD", code: "date-invalid" }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/widget/heatmap:
+    get:
+      tags: [data]
+      operationId: widgetHeatmap
+      summary: The Home Screen widget's heatmap, streak and plan (widget token)
+      description: |
+        Read by the Scriptable widget (contrib/scriptable/flextrack-heatmap.js) with a widget
+        token from `POST /api/account/widget-token`, never with a session. The token reads this
+        route and nothing else; every other route answers it 401.
+
+        `levels` is the Stats heatmap as shades 0 to 4, one per day from `from`: whole weeks
+        starting on the profile's first weekday (`weekStart`, 0 Sunday or 1 Monday), the
+        current week last, so day i sits in column floor(i / 7) and row i % 7. Days after
+        `today` are 0. The shades follow the profile's heatmap metric (`time` or `vol`) the same
+        way the app does (frontend lib/heatmap-data.js). `streak` is the week streak, `week`
+        this week's workouts against the plan, `plan` the name of today's planned session (null
+        on a rest day), `accent` the app's accent colour. Nothing else of the profile.
+
+        Lightly rate-limited per address; wrong tokens count toward a pause.
+      security:
+        - widgetToken: []
+      parameters:
+        - name: today
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: >-
+            The phone's date, YYYY-MM-DD. Used when it is within a day of the server's;
+            otherwise the date in the profile's reminder time zone, else UTC.
+      responses:
+        '200':
+          description: The widget's data.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [v, today, weekStart, metric, from, levels, streak, week, plan, accent]
+                properties:
+                  v: { type: integer, description: Shape version, 1. }
+                  today: { type: string, format: date }
+                  weekStart: { type: integer, enum: [0, 1] }
+                  metric: { type: string, enum: [time, vol] }
+                  from: { type: string, format: date }
+                  levels:
+                    type: array
+                    description: 182 shades, 26 weeks of 7 days.
+                    items: { type: integer, minimum: 0, maximum: 4 }
+                  streak: { type: integer }
+                  week:
+                    type: object
+                    properties:
+                      done: { type: integer }
+                      planned: { type: integer }
+                  plan: { type: string, nullable: true }
+                  accent: { type: string, example: "#ff9f0a" }
+              example: { v: 1, today: "2026-12-16", weekStart: 1, metric: "time", from: "2026-06-22", levels: [0, 2, 0, 4], streak: 6, week: { done: 2, planned: 4 }, plan: "Push Day", accent: "#ff9f0a" }
+        '401':
+          description: '`widget-token`: no widget token, a wrong one, or one that was turned off.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "widget token missing, wrong or turned off", code: "widget-token" }
+        '429':
+          description: Too many requests or wrong tokens from this address for now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/account/widget-token:
+    get:
+      tags: [data]
+      operationId: widgetTokenStatus
+      summary: Whether a Home Screen widget token exists
+      description: When it was made and last read, or null. The token itself is never shown again.
+      responses:
+        '200':
+          description: The token's dates, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: object
+                    nullable: true
+                    properties:
+                      created: { type: string, format: date-time }
+                      lastUsed: { type: string, format: date-time, nullable: true }
+              example: { token: { created: "2026-12-16T18:00:00.000Z", lastUsed: "2026-12-16T18:30:00.000Z" } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [data]
+      operationId: widgetTokenCreate
+      summary: Make a Home Screen widget token (replaces the old one)
+      description: |
+        Answers the new token once; the server keeps only a SHA-256 of it. A profile has one:
+        making a new one turns the old one off. "Sign out everywhere", a new password or a
+        password reset turn it off too.
+      responses:
+        '200':
+          description: The new token.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, description: 'Starts with `ftw_`.' }
+                  created: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [data]
+      operationId: widgetTokenRevoke
+      summary: Turn the Home Screen widget token off
+      responses:
+        '200':
+          description: Turned off (or there was none).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /api/media/{hash}:
     parameters:
       - name: hash
@@ -3310,6 +3434,12 @@ components:
         The same signed session token, carried as `Authorization: Bearer <token>` by
         the paired mobile app (obtained from `POST /api/pair/redeem`). Bearer requests
         skip the CSRF origin check; a browser never attaches this header on its own.
+    widgetToken:
+      type: http
+      scheme: bearer
+      description: >-
+        A Home Screen widget token (`ftw_…`, from `POST /api/account/widget-token`), carried as
+        `Authorization: Bearer <token>`. Read-only and good for `GET /api/widget/heatmap` alone.
 
   responses:
     Unauthorized:

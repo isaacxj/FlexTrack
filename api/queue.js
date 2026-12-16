@@ -145,3 +145,79 @@ export function queueLiveOn(S, iso) {
   const done = doneIds(S, q);
   return q.ids.some(id => !done.has(id));
 }
+
+// --- The week's tally and the day's plan, for the Home Screen widget (api/widget.js) ---
+// Hand-copied like everything above: weekTally from frontend lib/queue.js, effectiveRoutineIds
+// from lib/history.js. queue.test.js holds the same cases as lib/queue.test.js for both.
+
+// The profile's first weekday (frontend lib/format.js weekStartOf) and the week an ISO date falls
+// in, as the date its week starts on. Calendar arithmetic at UTC noon, as in streak.js.
+export const weekStartOf = S => (S?.weekStart === 0 ? 0 : 1);
+const DAY_MS = 86400000;
+export function weekKey(iso, ws) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const t = Date.parse(iso + 'T12:00:00Z');
+  if (Number.isNaN(t)) return null;
+  const offset = (new Date(t).getUTCDay() - ws + 7) % 7;
+  return new Date(t - offset * DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * The streak card's fraction, { done, planned }, for the week `today` is in (lib/queue.js has the
+ * whole rule). Without a live queue: this calendar week's workouts over the weekdays that plan a
+ * routine that still exists. With one: the queue's sessions plus your own weekdays, and its done
+ * sessions plus every other workout this week. One pass over the workouts, as the rest of this file.
+ */
+export function weekTally(S, today) {
+  const ws = weekStartOf(S);
+  const week = weekKey(today, ws);
+  const workouts = (Array.isArray(S.workouts) ? S.workouts : []).filter(w => w && typeof w === 'object');
+  const thisWeek = workouts.filter(w => weekKey(w.d, ws) === week);
+  const q0 = queueOf(S);
+  const q = q0 && today >= q0.startsOn ? q0 : null;
+  const known = new Set((S.routines || []).map(r => r?.id));
+  // "Covered by the queue" is tested against the raw ids, as in the frontend: a weekday pointer to
+  // a queue routine deleted mid-week is still not a day you planned yourself.
+  const raw = new Set(q ? S.queue.ids : []);
+  const unqueued = id => !raw.has(id);
+  const ownDays = Object.values(S.week || {}).filter(ids => [].concat(ids || []).some(id => known.has(id) && unqueued(id))).length;
+  if (!q) return { done: thisWeek.length, planned: ownDays };
+  // The workout that earns each session its credit: the earliest one the DONE RULE accepts.
+  const want = new Set(q.ids), names = new Map(), first = new Map();
+  for (const r of S.routines || []) if (want.has(r?.id) && !names.has(r.id)) names.set(r.id, r.name);
+  const before = (a, b) => ((a.d || '') < (b.d || '') ? true : (a.d || '') > (b.d || '') ? false : (a.start || 0) < (b.start || 0));
+  for (const w of workouts) {
+    const byClock = (w.start ?? 0) >= S.queue.since;
+    const byName = S.queue.strict !== true && String(w.d || '') >= q.startsOn;
+    if (!byClock && !byName) continue;
+    let parts;
+    for (const id of routineIdsOf(w)) {
+      if (!want.has(id)) continue;
+      if (!byClock && !(parts ??= nameParts(w)).includes(names.get(id))) continue;
+      const cur = first.get(id);
+      if (!cur || before(w, cur)) first.set(id, w);
+    }
+  }
+  const credited = new Set(first.values());
+  const other = thisWeek.filter(w => !credited.has(w) || routineIdsOf(w).some(unqueued)).length;
+  return { done: first.size + other, planned: q.ids.length + ownDays };
+}
+
+/**
+ * The routine ids planned for `iso`, in order (frontend lib/history.js effectiveRoutineIds): a
+ * per-date override, else the queue's session for the day with the weekday's own routines riding
+ * along, else the weekday's routines. `[]` on a rest day.
+ */
+export function effectiveRoutineIds(S, iso) {
+  const known = new Set((S.routines || []).map(r => r?.id));
+  const ov = S.dayPlan?.[iso];
+  if (ov === 'rest') return [];
+  const pin = pinState(S, ov);
+  if (!pin && ov && known.has(ov)) return [ov];
+  const wd = new Date(iso + 'T12:00:00Z').getUTCDay();
+  const weekday = [].concat(S.week?.[wd] || []).filter(id => known.has(id));
+  const q = pin === 'open' ? ov : queueNext(S, iso);
+  const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
+  const own = q || queueLiveOn(S, iso) ? weekday.filter(id => !queued.has(id)) : weekday;
+  return q ? [q, ...own] : own;
+}

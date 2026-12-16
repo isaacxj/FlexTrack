@@ -2595,4 +2595,16 @@ export default {
   'Protect my streak': '保護我的連續紀錄',
   'Three whole-body sessions with a pair of dumbbells.': '用一對啞鈴進行三次全身訓練。',
   'Upper and lower days with just dumbbells. No bench needed.': '只用啞鈴的上半身日和下半身日。不需要臥推椅。',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': '主畫面小工具',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': '透過免費的 Scriptable App，在 iPhone 主畫面顯示你的訓練熱圖。',
+  'Widget token': '小工具權杖',
+  'Create token': '建立權杖',
+  'Revoke': '撤銷',
+  'Copy widget script': '拷貝小工具腳本',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': '腳本包含你的伺服器位址和此權杖。請立即拷貝：權杖只會顯示一次。',
+  'To copy the script again, create a new token. The old one stops working.': '若要再次拷貝腳本，請建立新權杖。舊權杖將失效。',
+  'Widget script copied': '已拷貝小工具腳本',
+  'Widget token revoked': '已撤銷小工具權杖',
+  'Not used yet': '尚未使用',
 }

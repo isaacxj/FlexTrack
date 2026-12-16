@@ -26,6 +26,7 @@ import {
   normalizeEmail, maskEmail
 } from './password.js';
 import { createBackoff, createWindow } from './rate-limit.js';
+import { widgetHeatmap, widgetToday } from './widget.js';
 import {
   listPasskeys, addPasskeyRecord, renamePasskeyRecord, removePasskeyRecord, passkeyRemovalRefused, MAX_PASSKEYS,
   transportsOf,
@@ -1145,8 +1146,42 @@ const THROTTLED = {
   'POST /api/pair/create': null,
   'DELETE /api/account/passkeys': null,
   // Deleting the account: the same, for the password that may prove it.
-  'POST /api/account/delete': null
+  'POST /api/account/delete': null,
+  // Making a Home Screen widget token: only the budget.
+  'POST /api/account/widget-token': null
 };
+
+/* ---------- Home Screen widget token ---------- */
+// The Scriptable widget (contrib/scriptable/flextrack-heatmap.js) reads GET /api/widget/heatmap
+// with a token of its own, never the session: it lives in a script on the phone, so it may only
+// read the widget's few numbers (api/widget.js), and nothing else accepts it. It is not a signed
+// session (sessionUser never verifies it), so every other route answers it 401. db.json keeps a
+// SHA-256 of it, one per profile; making a new one replaces the old. It was made under the
+// profile's session version, so "sign out everywhere", a new password or a reset ends it too.
+const WIDGET_PREFIX = 'ftw_';
+const widgetDigest = tok => crypto.createHash('sha256').update(tok).digest();
+// A widget refreshes about every half hour. 30 a minute per address is plenty for a few phones
+// behind one address, and wrong tokens count toward the same address pause as other wrong codes.
+const WIDGET_BURST = createWindow({ max: 30, windowMs: 60000 });
+setInterval(() => WIDGET_BURST.sweep(), 60000).unref();
+function widgetUser(req) {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const tok = auth.slice(7).trim();
+  if (!tok.startsWith(WIDGET_PREFIX) || tok.length > 100) return null;
+  const want = widgetDigest(tok);
+  for (const u of db.users) {
+    const w = u.widgetToken;
+    if (!w || typeof w.hash !== 'string' || w.hash.length !== 64) continue;
+    if (!crypto.timingSafeEqual(Buffer.from(w.hash, 'hex'), want)) continue;
+    if (u.disabled || (w.sv || 0) !== sessionVersion(u)) return null;
+    return u;
+  }
+  return null;
+}
+const widgetTokenInfo = u => (u.widgetToken && (u.widgetToken.sv || 0) === sessionVersion(u)
+  ? { created: u.widgetToken.created || null, lastUsed: u.widgetToken.lastUsed || null }
+  : null);
 
 // Which address the throttle counts against. Unlike clientIp() above, which only labels a log
 // line, this decides who is refused, so a header is believed only when TRUST_PROXY says the API
@@ -2520,6 +2555,56 @@ const routes = {
     let nudge = false;
     try { nudge = !done && !!nudgeFor(doc, date); } catch { nudge = true; }   // unreadable: keep what the phone planned
     json(res, 200, { date, done, nudge, rev: doc._rev || 0 });
+  },
+
+  // The Home Screen widget (api/widget.js): the heatmap of the last half year as shade levels, the
+  // week streak, this week's tally, today's plan and the accent. Its own token only, never a
+  // session (see widgetUser). `today` is the phone's date, so the week turns over on its clock.
+  'GET /api/widget/heatmap': async (req, res) => {
+    const addr = limitAddress(req);
+    const wait = WIDGET_BURST.take(addr) || ADDR_FAILS.retryAfter('widget|' + addr);
+    if (wait) return tooMany(res, wait);
+    const user = widgetUser(req);
+    if (!user) {
+      ADDR_FAILS.fail('widget|' + addr);
+      return json(res, 401, { error: 'widget token missing, wrong or turned off', code: 'widget-token' });
+    }
+    const doc = readStateCached(user.id) || {};
+    const asked = new URL(req.url, 'http://x').searchParams.get('today');
+    const today = widgetToday(doc, asked, Date.now());
+    // When it was last read, for Settings; written at most hourly, not on every refresh.
+    const now = Date.now();
+    if (!user.widgetToken.lastUsed || now - Date.parse(user.widgetToken.lastUsed) > 3600000) {
+      user.widgetToken.lastUsed = new Date(now).toISOString();
+      saveDb();
+    }
+    json(res, 200, widgetHeatmap(doc, today));
+  },
+  'GET /api/account/widget-token': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    json(res, 200, { token: widgetTokenInfo(user) });
+  },
+  // A new token, shown once: the answer is the only place it ever appears in full.
+  'POST /api/account/widget-token': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const token = WIDGET_PREFIX + crypto.randomBytes(32).toString('base64url');
+    const created = new Date().toISOString();
+    user.widgetToken = { hash: widgetDigest(token).toString('hex'), created, sv: sessionVersion(user) };
+    saveDb();
+    audit(req, 'widget.token.create', { user });
+    json(res, 200, { token, created });
+  },
+  'DELETE /api/account/widget-token': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (user.widgetToken) {
+      delete user.widgetToken;
+      saveDb();
+      audit(req, 'widget.token.revoke', { user });
+    }
+    json(res, 200, { ok: true });
   },
 
   'PUT /api/data': async (req, res) => {

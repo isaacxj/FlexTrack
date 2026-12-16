@@ -2602,4 +2602,16 @@ export default {
   'Protect my streak': 'Serimi koru',
   'Three whole-body sessions with a pair of dumbbells.': 'Bir çift dambılla üç tüm vücut antrenmanı.',
   'Upper and lower days with just dumbbells. No bench needed.': 'Sadece dambılla üst ve alt vücut günleri. Bench gerekmez.',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': "Ana Ekran widget'ı",
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'iPhone Ana Ekranında antrenman ısı haritan, ücretsiz Scriptable uygulamasıyla.',
+  'Widget token': 'Widget anahtarı',
+  'Create token': 'Anahtar oluştur',
+  'Revoke': 'İptal et',
+  'Copy widget script': 'Widget betiğini kopyala',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'Betikte sunucun ve bu anahtar var. Şimdi kopyala: anahtar yalnızca bir kez gösterilir.',
+  'To copy the script again, create a new token. The old one stops working.': 'Betiği yeniden kopyalamak için yeni bir anahtar oluştur. Eskisi çalışmayı bırakır.',
+  'Widget script copied': 'Widget betiği kopyalandı',
+  'Widget token revoked': 'Widget anahtarı iptal edildi',
+  'Not used yet': 'Henüz kullanılmadı',
 }

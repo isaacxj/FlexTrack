@@ -2657,4 +2657,16 @@ export default {
   'Protect my streak': 'احمِ سلسلتي',
   'Three whole-body sessions with a pair of dumbbells.': 'ثلاث جلسات للجسم كله بزوج من الدمبل.',
   'Upper and lower days with just dumbbells. No bench needed.': 'أيام للجزء العلوي والسفلي بالدمبل فقط. لا حاجة لمقعد.',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': 'أداة الشاشة الرئيسية',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': 'خريطة تمارينك الحرارية على الشاشة الرئيسية للآيفون، عبر تطبيق Scriptable المجاني.',
+  'Widget token': 'رمز الأداة',
+  'Create token': 'إنشاء رمز',
+  'Revoke': 'إبطال',
+  'Copy widget script': 'نسخ سكربت الأداة',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': 'يحتوي السكربت على خادمك وهذا الرمز. انسخه الآن: يظهر الرمز مرة واحدة فقط.',
+  'To copy the script again, create a new token. The old one stops working.': 'لنسخ السكربت مرة أخرى، أنشئ رمزًا جديدًا. يتوقف الرمز القديم عن العمل.',
+  'Widget script copied': 'تم نسخ سكربت الأداة',
+  'Widget token revoked': 'تم إبطال رمز الأداة',
+  'Not used yet': 'لم يُستخدم بعد',
 }

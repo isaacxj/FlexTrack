@@ -2602,4 +2602,16 @@ export default {
   'Protect my streak': 'Protéger ma série',
   'Three whole-body sessions with a pair of dumbbells.': 'Trois séances complètes avec une paire d’haltères.',
   'Upper and lower days with just dumbbells. No bench needed.': 'Jours haut et bas du corps avec seulement des haltères. Pas besoin de banc.',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': "Widget de l'écran d'accueil",
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': "Ta carte d'entraînement sur l'écran d'accueil de l'iPhone, avec l'app gratuite Scriptable.",
+  'Widget token': 'Jeton du widget',
+  'Create token': 'Créer un jeton',
+  'Revoke': 'Révoquer',
+  'Copy widget script': 'Copier le script du widget',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': "Le script contient ton serveur et ce jeton. Copie-le maintenant : le jeton ne s'affiche qu'une fois.",
+  'To copy the script again, create a new token. The old one stops working.': "Pour copier le script à nouveau, crée un nouveau jeton. L'ancien cesse de fonctionner.",
+  'Widget script copied': 'Script du widget copié',
+  'Widget token revoked': 'Jeton du widget révoqué',
+  'Not used yet': 'Pas encore utilisé',
 }

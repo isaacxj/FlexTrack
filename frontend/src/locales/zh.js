@@ -2602,4 +2602,16 @@ export default {
   'Protect my streak': '保护我的连续记录',
   'Three whole-body sessions with a pair of dumbbells.': '用一对哑铃进行三次全身训练。',
   'Upper and lower days with just dumbbells. No bench needed.': '只用哑铃的上肢日和下肢日。不需要卧推凳。',
+  // --- Settings → Data & backup → Home Screen widget ---
+  'Home Screen widget': '主屏幕小组件',
+  'Your training heatmap on the iPhone Home Screen, through the free Scriptable app.': '通过免费的 Scriptable 应用，在 iPhone 主屏幕上显示你的训练热力图。',
+  'Widget token': '小组件令牌',
+  'Create token': '创建令牌',
+  'Revoke': '撤销',
+  'Copy widget script': '复制小组件脚本',
+  'The script holds your server and this token. Copy it now: the token is shown only once.': '脚本中包含你的服务器地址和此令牌。请立即复制：令牌只显示一次。',
+  'To copy the script again, create a new token. The old one stops working.': '如需再次复制脚本，请创建新令牌。旧令牌将失效。',
+  'Widget script copied': '已复制小组件脚本',
+  'Widget token revoked': '已撤销小组件令牌',
+  'Not used yet': '尚未使用',
 }
