@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayReminderPush, restTimerPush, routineEmoji, testPush } from '../push-messages.js';
+import { dayReminderPush, followUpPush, restTimerPush, routineEmoji, streakPush, testPush } from '../push-messages.js';
 
 test('localizes every server-generated notification in pt-BR', () => {
   assert.deepEqual(restTimerPush('pt-BR'), {
@@ -47,4 +47,40 @@ test('leaves a literal emoji alone and falls back for anything else', () => {
   assert.equal(routineEmoji('trophy'), '🏋️');
   assert.equal(routineEmoji(''), '🏋️');
   assert.equal(routineEmoji(undefined), '🏋️');
+});
+
+test('the day reminder says what the day holds', () => {
+  const push = { name: 'Push Day', emoji: 'barbell' };
+  assert.equal(dayReminderPush('en', push, ['dumbbell bench press', 'push-up']).body, "Dumbbell bench press, push-up. Let's go 💪");
+  assert.equal(
+    dayReminderPush('en', push, ['goblet squat', 'lunge', 'glute bridge', 'calf raise', 'dead bug']).body,
+    "Goblet squat, lunge, glute bridge +2 more. Let's go 💪",
+  );
+  assert.equal(dayReminderPush('pt-BR', push, ['a', 'b', 'c', 'd']).body, 'A, b, c +1. Bora treinar 💪');
+  // nothing to list keeps the plain line
+  assert.equal(dayReminderPush('en', push, []).body, "It's on your plan. Let's go 💪");
+  assert.equal(dayReminderPush('en', push, [null, '  ']).body, "It's on your plan. Let's go 💪");
+});
+
+test('a name with $ in it is printed as written', () => {
+  assert.equal(dayReminderPush('en', null, ["$& curl"]).body, "$& curl. Let's go 💪");
+  assert.equal(followUpPush('en', { name: '$1 Upper' }).title, '⏰ Still time for $1 Upper');
+});
+
+test('follow-up and streak pushes', () => {
+  assert.deepEqual(followUpPush('en', { name: 'Leg Day' }), {
+    title: '⏰ Still time for Leg Day',
+    body: "It's not logged yet. Even a short session keeps you on track.",
+    tag: 'day-reminder',
+  });
+  assert.equal(followUpPush('en', null).title, '⏰ Still time to train today');
+  assert.deepEqual(streakPush('en', { weeks: 6, lastDay: false }), {
+    title: '🔥 Your 6-week streak is on the line',
+    body: 'No workout yet this week. Get one in by tomorrow to keep it going.',
+    tag: 'streak',
+  });
+  assert.equal(streakPush('en', { weeks: 1, lastDay: true }).title, '🔥 Your streak is on the line');
+  assert.equal(streakPush('en', { weeks: 1, lastDay: true }).body, 'Last day of the week. One workout today keeps it alive.');
+  assert.equal(streakPush('pt-BR', { weeks: 3, lastDay: true }).title, '🔥 Sua sequência de 3 semanas está em jogo');
+  assert.deepEqual(streakPush('fr', { weeks: 2, lastDay: false }), streakPush('en', { weeks: 2, lastDay: false }));
 });

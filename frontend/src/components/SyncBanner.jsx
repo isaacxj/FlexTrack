@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { create } from 'zustand'
 import { useStore } from '../store/useStore.js'
+import { axisOf, inEdgeZone, lineDir, FLING } from '../lib/use-swipe-row.js'
 import { DEMO } from '../lib/demo.js'
 import { t } from '../lib/i18n.js'
 import { connectionView, actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain, useOnline } from './ServerSync.jsx'
@@ -15,8 +17,11 @@ export const PENDING_GRACE_MS = 5000
    unreachable or answering with an error (its HTTP code, for whoever runs it), a server that no
    longer accepts this device, an answer that is not openGym's, and a guest in a browser. A
    problem cannot be dismissed; it goes when the condition does — or when Settings → "Show
-   connection status" is off, and then a dot on Home says a problem is there. The guest line alone
-   has an ×, which hides it for good (#454): no server is a choice there, not a fault. A phone kept
+   connection status" is off, and then a dot on Home says a problem is there. A problem can also be
+   swiped away, or closed with its ×, for as long as it stays the same problem: the dot on Home
+   and Settings takes over, and a different problem (or the same one after it cleared and came
+   back) shows the bar again. Nothing about it is saved, so a restart shows it too. The guest
+   line has an × that hides it for good (#454): no server is a choice there, not a fault. A phone kept
    local never sees any of it. The others say what is wrong and that the changes are kept here,
    with the one thing to do about it (retry, pair again, sign in).
 
@@ -45,7 +50,7 @@ function useConnection() {
   // Signed out on the web, the sign-in screen is the whole app: it hears only that the server
   // ended the session, and that the changes are still here.
   const show = !DEMO && !onboarding && !!view?.banner && (!!user || guest || status === 'auth') && (status !== 'pending' || waited)
-  return { view, show, user, status }
+  return { view, show, user, status, key: problemKey(view, status) }
 }
 
 // "Show connection status" (#369, #330): on by default, and an older profile without the key
@@ -65,8 +70,74 @@ export const showsLocalLine = S => S?.connLocal !== false
    gear carry a dot for it. */
 export function useConnectionTrouble() {
   const on = useStore(s => showsConnection(s.S))
-  const { view, show } = useConnection()
-  return !on && show && (view.tone === 'off' || view.tone === 'bad' || view.tone === 'wait')
+  const { view, show, key } = useConnection()
+  const dismissed = useDismissed(s => s.key)
+  return (!on || dismissed === key) && show && (view.tone === 'off' || view.tone === 'bad' || view.tone === 'wait')
+}
+
+// The problem that was swiped away or closed, by what it says (tone, status and words): the same
+// problem stays hidden, a different one shows. Kept in memory only, never in the profile.
+const useDismissed = create(() => ({ key: null }))
+export const dismissConnection = key => useDismissed.setState({ key })
+const problemKey = (view, status) => (view ? [view.tone, status || '', view.banner || ''].join('|') : null)
+
+// How far, as a share of the bar's width, a swipe has to travel to dismiss it on release; a flick
+// (FLING px/ms, the set rows' threshold) dismisses from less. Touch only, as on the set rows: a
+// desktop has the ×.
+const DISMISS_AT = 0.35
+function useSwipeAway(ref, enabled, onAway) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !enabled) return
+    let start = null, axis = null, dx = 0, swallow = false
+    const paint = (x, animate) => {
+      el.style.transition = animate ? 'transform .18s ease, opacity .18s ease' : 'none'
+      el.style.transform = x ? `translateX(${x * lineDir()}px)` : ''
+      el.style.opacity = x ? String(Math.max(0, 1 - Math.abs(x) / el.offsetWidth)) : ''
+    }
+    const down = e => {
+      if (e.pointerType === 'mouse' || inEdgeZone(e.clientX, window.innerWidth)) return
+      start = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }
+      axis = null; dx = 0
+    }
+    const move = e => {
+      if (!start || e.pointerId !== start.id) return
+      const rawX = (e.clientX - start.x) * lineDir(), rawY = e.clientY - start.y
+      if (!axis) {
+        axis = axisOf(rawX, rawY)
+        if (axis === 'x') { swallow = true; try { el.setPointerCapture(e.pointerId) } catch { /* already released */ } }
+      }
+      if (axis !== 'x') return
+      dx = rawX
+      paint(dx, false)
+    }
+    const up = e => {
+      if (!start || e.pointerId !== start.id) return
+      const speed = Math.abs(dx) / Math.max(1, e.timeStamp - start.t)
+      const away = axis === 'x' && (Math.abs(dx) >= DISMISS_AT * el.offsetWidth || speed >= FLING)
+      start = null
+      if (axis !== 'x') return
+      if (!away) { paint(0, true); return }
+      paint(Math.sign(dx || 1) * el.offsetWidth, true)
+      setTimeout(onAway, 180)
+    }
+    const cancel = () => { if (start && axis === 'x') paint(0, true); start = null }
+    // The tap that ended a swipe is not a tap on "Retry" or "Sign in" underneath it.
+    const click = e => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault() } }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', cancel)
+    el.addEventListener('click', click, true)
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', cancel)
+      el.removeEventListener('click', click, true)
+      paint(0, false)
+    }
+  }, [ref, enabled, onAway])
 }
 
 export default function SyncBanner() {
@@ -77,8 +148,15 @@ export default function SyncBanner() {
   const conn = useConnection()
   const { view, user, status } = conn
   const quiet = view?.tone === 'quiet'
-  const show = conn.show && on && (!quiet || local)
+  const dismissed = useDismissed(s => s.key)
+  const show = conn.show && on && (!quiet || local) && (quiet || dismissed !== conn.key)
   const row = useRef(null)
+  // The quiet line's × hides it for good; a problem's hides it until it changes.
+  const hideLocal = () => update(s => { s.connLocal = false })
+  const away = useRef(null)
+  away.current = quiet ? hideLocal : () => dismissConnection(conn.key)
+  const [onAway] = useState(() => () => away.current())
+  useSwipeAway(row, show, onAway)
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -110,7 +188,8 @@ export default function SyncBanner() {
     <div className="conn-row" ref={row} role="status" aria-live="polite">
       {act ? <button className="conn" onClick={act}>{inner}</button> : <div className="conn">{inner}</div>}
       {/* Connecting or signing in is still in Settings, so hiding the line takes nothing away. */}
-      {quiet && <button type="button" className="conn-x" aria-label={t('Close')} onClick={() => update(s => { s.connLocal = false })}><Icon name="xmark" /></button>}
+      {quiet && <button type="button" className="conn-x" aria-label={t('Close')} onClick={hideLocal}><Icon name="xmark" /></button>}
+      {!quiet && <button type="button" className="conn-dismiss" aria-label={t('Dismiss')} onClick={() => dismissConnection(conn.key)}><Icon name="xmark" /></button>}
     </div>
   </div>
 }

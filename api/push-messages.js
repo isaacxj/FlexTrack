@@ -9,6 +9,15 @@ const COPY = {
     dayFallbackTitle: 'Workout planned today',
     dayRoutineSuffix: 'today',
     dayBody: "It's on your plan. Let's go 💪",
+    dayListBody: "{0}. Let's go 💪",
+    more: '+{0} more',
+    followTitle: '⏰ Still time for {0}',
+    followFallbackTitle: '⏰ Still time to train today',
+    followBody: "It's not logged yet. Even a short session keeps you on track.",
+    streakTitle: '🔥 Your {0}-week streak is on the line',
+    streakTitleOne: '🔥 Your streak is on the line',
+    streakBody: 'No workout yet this week. Get one in by tomorrow to keep it going.',
+    streakLastBody: 'Last day of the week. One workout today keeps it alive.',
   },
   'pt-BR': {
     restTitle: 'Descanso terminado 💪',
@@ -17,6 +26,15 @@ const COPY = {
     dayFallbackTitle: 'Treino planejado para hoje',
     dayRoutineSuffix: 'hoje',
     dayBody: 'Está no seu plano. Bora treinar 💪',
+    dayListBody: '{0}. Bora treinar 💪',
+    more: '+{0}',
+    followTitle: '⏰ Ainda dá tempo de {0}',
+    followFallbackTitle: '⏰ Ainda dá tempo de treinar hoje',
+    followBody: 'Ainda não foi registrado. Até um treino curto mantém você no ritmo.',
+    streakTitle: '🔥 Sua sequência de {0} semanas está em jogo',
+    streakTitleOne: '🔥 Sua sequência está em jogo',
+    streakBody: 'Nenhum treino ainda nesta semana. Treine até amanhã para mantê-la.',
+    streakLastBody: 'Último dia da semana. Um treino hoje mantém a sequência viva.',
   },
 };
 
@@ -51,14 +69,48 @@ export function testPush(lang) {
   return { title: 'openGym', body: copyFor(lang).testBody, tag: 'test' };
 }
 
-export function dayReminderPush(lang, routine) {
+// What the day holds, for the reminder's body: the first exercises by name and how many more.
+// `names` comes from the tick (catalogue names, a custom exercise's own name); empty or missing
+// keeps the plain line.
+export const DAY_LIST_MAX = 3;
+const sentence = n => n.charAt(0).toUpperCase() + n.slice(1);
+function dayList(copy, names) {
+  const list = (Array.isArray(names) ? names : []).filter(n => typeof n === 'string' && n.trim());
+  if (!list.length) return null;
+  const shown = list.slice(0, DAY_LIST_MAX).map((n, i) => (i ? n : sentence(n))).join(', ');
+  const rest = list.length - DAY_LIST_MAX;
+  return rest > 0 ? `${shown} ${copy.more.replace('{0}', rest)}` : shown;
+}
+
+export function dayReminderPush(lang, routine, names) {
   const copy = copyFor(lang);
+  const list = dayList(copy, names);
   return {
     title: routine
       ? `${routineEmoji(routine.emoji)} ${routine.name} ${copy.dayRoutineSuffix}`
       : copy.dayFallbackTitle,
-    body: copy.dayBody,
+    body: list ? copy.dayListBody.replace('{0}', () => list) : copy.dayBody,
     tag: 'day-reminder',
+  };
+}
+
+// The follow-up: the day's reminder went out, hours have passed and nothing is logged.
+export function followUpPush(lang, routine) {
+  const copy = copyFor(lang);
+  return {
+    title: routine?.name ? copy.followTitle.replace('{0}', () => routine.name) : copy.followFallbackTitle,
+    body: copy.followBody,
+    tag: 'day-reminder',
+  };
+}
+
+// The streak guard (streak.js): `guard` is { weeks, lastDay }.
+export function streakPush(lang, guard) {
+  const copy = copyFor(lang);
+  return {
+    title: guard.weeks > 1 ? copy.streakTitle.replace('{0}', guard.weeks) : copy.streakTitleOne,
+    body: guard.lastDay ? copy.streakLastBody : copy.streakBody,
+    tag: 'streak',
   };
 }
 

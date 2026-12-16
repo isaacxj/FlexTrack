@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import SyncBanner, { PENDING_GRACE_MS, useConnectionTrouble } from './SyncBanner.jsx'
+import SyncBanner, { PENDING_GRACE_MS, dismissConnection, useConnectionTrouble } from './SyncBanner.jsx'
 import { connectionView } from './ServerSync.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -62,6 +62,7 @@ beforeEach(() => {
   mocks.sheets.length = 0
   mocks.navs.length = 0
   mocks.toast.mockClear(); mocks.syncNow.mockClear(); mocks.passkeyLogin.mockClear(); mocks.update.mockClear()
+  dismissConnection(null)
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -292,7 +293,7 @@ describe('hiding the no-server line', () => {
     expect(bar()).not.toBeNull()
   })
 
-  it('hidden, a problem with a server still shows, and has no × of its own', () => {
+  it('hidden, a problem with a server still shows, and has no hide-for-good × of its own', () => {
     mocks.S = { connLocal: false }
     for (const [st, extra] of [['offline', { pending: true }], ['error', { lastError: { status: 502 } }], ['auth', {}], ['held', {}]]) {
       mocks.sync = sync(st, extra)
@@ -430,5 +431,94 @@ describe('with the connection status switched off', () => {
     both()
     expect(bar()).not.toBeNull()
     expect(trouble()).toBe(false)
+  })
+})
+
+describe('dismissing a problem', () => {
+  const Probe = () => <i className="probe" data-trouble={String(useConnectionTrouble())} />
+  const both = () => act(() => root.render(<><SyncBanner /><Probe /></>))
+  const trouble = () => host.querySelector('.probe').dataset.trouble === 'true'
+  const dismiss = () => host.querySelector('.conn-dismiss')
+  const touch = (el, type, x, y = 10, t = 0) => {
+    const e = new Event(type, { bubbles: true, cancelable: true })
+    Object.assign(e, { pointerType: 'touch', pointerId: 1, clientX: x, clientY: y })
+    Object.defineProperty(e, 'timeStamp', { value: t })
+    el.dispatchEvent(e)
+  }
+
+  it('the × hides it, gives the page its height back and leaves the dot on Home', () => {
+    mocks.sync = sync('offline', { pending: true })
+    both()
+    expect(dismiss()).not.toBeNull()
+    act(() => dismiss().click())
+    expect(bar()).toBeNull()
+    expect(conn()).toBe('')
+    expect(trouble()).toBe(true)
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it('a different problem shows the bar again, and so does the same one after it cleared', () => {
+    mocks.sync = sync('offline', { pending: true })
+    both()
+    act(() => dismiss().click())
+    expect(bar()).toBeNull()
+    mocks.sync = sync('error', { lastError: { status: 502 } })
+    both()
+    expect(bar()).not.toBeNull()
+    act(() => dismiss().click())
+    mocks.sync = sync('ok')
+    both()
+    expect(trouble()).toBe(false)
+    act(() => dismissConnection(null))
+    mocks.sync = sync('error', { lastError: { status: 502 } })
+    both()
+    expect(bar()).not.toBeNull()
+  })
+
+  it('a sideways swipe dismisses it, and the tap that ended it does not retry', () => {
+    mocks.sync = sync('offline', { pending: true })
+    both()
+    const row = host.querySelector('.conn-row')
+    Object.defineProperty(row, 'offsetWidth', { configurable: true, value: 300 })
+    vi.useFakeTimers()
+    touch(row, 'pointerdown', 100, 10, 0)
+    touch(row, 'pointermove', 140, 12, 100)
+    touch(row, 'pointermove', 240, 12, 400)
+    touch(row, 'pointerup', 240, 12, 500)
+    act(() => button().click())
+    expect(mocks.syncNow).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(250) })
+    expect(bar()).toBeNull()
+    expect(trouble()).toBe(true)
+  })
+
+  it('a short or vertical drag leaves it where it is', () => {
+    mocks.sync = sync('offline', { pending: true })
+    both()
+    const row = host.querySelector('.conn-row')
+    Object.defineProperty(row, 'offsetWidth', { configurable: true, value: 300 })
+    vi.useFakeTimers()
+    touch(row, 'pointerdown', 100, 10, 0)
+    touch(row, 'pointermove', 130, 12, 400)
+    touch(row, 'pointerup', 130, 12, 800)
+    touch(row, 'pointerdown', 100, 10, 1000)
+    touch(row, 'pointermove', 104, 200, 1100)
+    touch(row, 'pointerup', 104, 200, 1200)
+    act(() => { vi.advanceTimersByTime(250) })
+    expect(bar()).not.toBeNull()
+  })
+
+  it('swiping the no-server line hides it for good, as its × does', () => {
+    Object.assign(mocks, { user: null, guest: true, sync: sync('local') })
+    both()
+    expect(dismiss()).toBeNull()
+    const row = host.querySelector('.conn-row')
+    Object.defineProperty(row, 'offsetWidth', { configurable: true, value: 300 })
+    vi.useFakeTimers()
+    touch(row, 'pointerdown', 100, 10, 0)
+    touch(row, 'pointermove', 220, 12, 300)
+    touch(row, 'pointerup', 220, 12, 400)
+    act(() => { vi.advanceTimersByTime(250) })
+    expect(mocks.S.connLocal).toBe(false)
   })
 })

@@ -26,6 +26,14 @@ describe('nudgeFor', () => {
     expect(nudgeFor(S({ workouts: [w('2026-09-04'), w('2026-09-15')] }), '2026-09-16')).toEqual(['push'])
   })
 
+  it('keeps nudging past the back-off when "Keep nudging me" is on', () => {
+    const s = S({ workouts: [w('2026-09-04')], reminder: { on: true, time: '08:00', nudge: true, relentless: true } })
+    expect(['2026-09-07', '2026-09-09', '2026-09-11', '2026-09-14', '2026-09-16'].map(d => !!nudgeFor(s, d))).toEqual([true, true, true, true, true])
+    // still never on a rest day or a trained one
+    expect(nudgeFor(s, '2026-09-08')).toBeNull()
+    expect(nudgeFor({ ...s, workouts: [w('2026-09-14')] }, '2026-09-14')).toBeNull()
+  })
+
   it('in a coach week the day after a session is rest; the second day off is a miss', () => {
     const queue = { ids: ['push', 'pull'], since: 0, startsOn: '2026-09-07' }
     const s = S({ week: {}, queue, workouts: [{ id: 'a', d: '2026-09-07', routineId: 'push', start: 1 }] })

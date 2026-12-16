@@ -49,6 +49,14 @@ test('back-off: quiet after 3 missed days in a row, back after the next workout'
   assert.equal(nudgeFor(S({ week: { 1: 'push' }, workouts: [w('2026-08-31')] }), '2026-09-14'), 'push');
 });
 
+test('keeps nudging past the back-off when "Keep nudging me" is on', () => {
+  const s = S({ workouts: [w('2026-09-04')], reminder: { on: true, time: '08:00', nudge: true, relentless: true } });
+  assert.deepEqual(['2026-09-07', '2026-09-09', '2026-09-11', '2026-09-14', '2026-09-16'].map(d => !!nudgeFor(s, d)), [true, true, true, true, true]);
+  // still never on a rest day or a trained one
+  assert.equal(nudgeFor(s, '2026-09-08'), null);
+  assert.equal(nudgeFor({ ...s, workouts: [w('2026-09-14')] }, '2026-09-14'), null);
+});
+
 test('back-off: a profile with no workouts at all is not nagged for ever', () => {
   const every = S({ week: { 0: 'push', 1: 'push', 2: 'push', 3: 'push', 4: 'push', 5: 'push', 6: 'push' } });
   assert.equal(nudgeFor(every, '2026-09-07'), null, 'the 14 days looked back on are all misses');

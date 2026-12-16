@@ -18,7 +18,7 @@ import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
-import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
+import { dayReminderPush, followUpPush, nudgePush, restTimerPush, streakPush, testPush } from './push-messages.js';
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
 import {
   hashPassword, verifyPassword, needsRehash, passwordProblem, passwordLength, nameKey, BusyError,
@@ -37,6 +37,8 @@ import { effectiveRoutineId } from './queue.js';
 import { stampPut } from './sync-stamps.js';
 import { atomicWrite as durableWrite } from './durable.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
+import { streakGuardFor, streakGuardOn, streakWindowOpen } from './streak.js';
+import { libraryName } from './coach/core/library.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -536,6 +538,50 @@ function nudgeTick(user, S, now) {
   saveDb();
   sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date));
 }
+// The day's exercises by name, for the reminder's body: catalogue names, or a custom exercise's
+// own. Ids that resolve to nothing are left out rather than printed.
+function routineExerciseNames(S, routine) {
+  const custom = new Map((Array.isArray(S.customEx) ? S.customEx : []).filter(c => c && c.id).map(c => [c.id, c.n]));
+  return (Array.isArray(routine?.ex) ? routine.ex : [])
+    .map(e => (e && (custom.get(e.id) || libraryName(e.id))) || null)
+    .filter(Boolean);
+}
+// Follow-up reminder (opt-in, `reminder.followUp`): the day's reminder went out, three hours have
+// passed and nothing is logged, so it asks once more. Same catch-up window as the reminder, never
+// after 21:30 on the user's clock (the evening belongs to the nudge), never on a day the nudge
+// already spoke, never while a session is on screen. Once per local date (`user.lastFollowUp`).
+const FOLLOW_UP_AFTER_MIN = 180;
+const FOLLOW_UP_LATEST = 21 * 60 + 30;
+function followUpOpen(user, sum, now) {
+  if (!sum.rem.followUp || user.lastReminder !== now.date || user.lastFollowUp === now.date || user.lastNudge === now.date) return false;
+  const late = minutesLate(sum.rem.time, now);
+  return late >= FOLLOW_UP_AFTER_MIN && late <= FOLLOW_UP_AFTER_MIN + REMINDER_WINDOW_MIN && hhmmToMin(now.hhmm) <= FOLLOW_UP_LATEST;
+}
+function followUpTick(user, S, now) {
+  if ((S.workouts || []).some(w => w?.d === now.date)) { user.lastFollowUp = now.date; saveDb(); return; }
+  if (livePresence(user.id)) return;
+  const rid = effectiveRoutineId(S, now.date);
+  if (!rid) return;
+  const routine = (S.routines || []).find(r => r?.id === rid);
+  console.log('follow-up firing', user.id, rid);
+  user.lastFollowUp = now.date;
+  saveDb();
+  sendPush(user.id, followUpPush(S.lang, routine));
+}
+// Streak guard (streak.js): on the last two days of a week that has no workout yet, with a
+// streak behind it to lose, one push between 18:00 and 21:30. On by default with the reminder,
+// switched off with `reminder.streak: false`. Once per local date (`user.lastStreak`); a day
+// found to owe nothing is remembered on the summary until the file changes.
+function streakTick(user, S, now, sum) {
+  if (!streakGuardOn(S.reminder) || excusedOn(S, now.date)) { sum.streakSettled = now.date; return; }
+  if (livePresence(user.id)) return;
+  const guard = streakGuardFor(S, now.date);
+  if (!guard) { sum.streakSettled = now.date; return; }
+  console.log('streak guard firing', user.id, guard.weeks);
+  user.lastStreak = now.date;
+  saveDb();
+  sendPush(user.id, streakPush(S.lang, guard));
+}
 // What the tick needs to know before it reads a whole state: the reminder settings and whether
 // the Coach was agreed to, kept per user against the state file's mtime and size. The state cache
 // above holds at most STATE_CACHE_MAX documents, and the tick walks every subscribed user in the
@@ -553,9 +599,12 @@ function stateSummary(uid) {
   const r = S?.reminder;
   const sum = {
     mtimeMs: st.mtimeMs, size: st.size,
-    rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
+    rem: r && typeof r === 'object'
+      ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge, followUp: r.followUp === true, streak: streakGuardOn(r) }
+      : { on: false },
     consent: !!S?.coach?.consent?.agreedAt,
     settled: '',   // a local date the reminder was found to owe nothing on, for this file
+    streakSettled: '', // the same for the streak guard
   };
   stateSummaries.set(uid, sum);
   return sum;
@@ -575,10 +624,14 @@ setInterval(() => {
       const late = minutesLate(sum.rem.time, now);
       const reminderOpen = late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date;
       const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.time, now.hhmm);
-      if (!reminderOpen && !nudgeOpen) continue;
+      const followOpen = followUpOpen(user, sum, now);
+      const streakOpen = sum.rem.streak && user.lastStreak !== now.date && sum.streakSettled !== now.date && streakWindowOpen(now.hhmm);
+      if (!reminderOpen && !nudgeOpen && !followOpen && !streakOpen) continue;
       const S = readStateCached(user.id);
       if (!S?.reminder?.on) continue;
       if (nudgeOpen) nudgeTick(user, S, now);
+      if (followOpen) followUpTick(user, S, now);
+      if (streakOpen) streakTick(user, S, now, sum);
       if (!reminderOpen) continue;
       // Nothing below depends on anything but the file, so an answer of "nothing owed today"
       // holds until the file changes (which drops the summary) or the date does.
@@ -590,7 +643,7 @@ setInterval(() => {
       console.log('reminder firing', user.id, rid);
       user.lastReminder = now.date;
       saveDb();
-      sendPush(user.id, dayReminderPush(S.lang, routine));
+      sendPush(user.id, dayReminderPush(S.lang, routine, routineExerciseNames(S, routine)));
     } catch (e) {
       console.error('reminder tick', user.id, e);
     }

@@ -25,6 +25,7 @@ import { effectiveLang } from '../lib/default-lang.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
+import { streakGuardOn } from '../lib/streak-guard.js'
 import { referencedFiles } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
@@ -1292,9 +1293,21 @@ function MobileReminderCard({ S, update, toast }) {
 
 // The missed-workout nudge (lib/nudge.js): a switch and its tone, under the reminder they ride
 // on — the server sends it with the same push (or the phone schedules it beside the reminder).
-function NudgeRows({ S, setReminder }) {
+// `server`: push from the server (PushCard), which can also follow up on the day's reminder and
+// guard the streak (api/server.js); the phone's own schedule has neither.
+function NudgeRows({ S, setReminder, server }) {
   const r = S.reminder || {}
   return <>
+    {server && (
+      <Row icon="timer" iconTint="var(--orange)" title={t('Follow up if I haven’t trained')} subtitle={t('A second reminder 3 hours later, if nothing is logged.')}>
+        <Switch checked={r.followUp === true} onChange={() => setReminder({ followUp: r.followUp !== true })} aria-label={t('Follow up if I haven’t trained')} />
+      </Row>
+    )}
+    {server && (
+      <Row icon="flame" iconTint="var(--orange)" title={t('Protect my streak')} subtitle={t('A warning on the last two days of a week with no workout yet.')}>
+        <Switch checked={streakGuardOn(r)} onChange={() => setReminder({ streak: !streakGuardOn(r) })} aria-label={t('Protect my streak')} />
+      </Row>
+    )}
     <Row icon="bell" iconTint="var(--red)" title={t('Nudge me when I skip a planned workout')}>
       <Switch checked={!!r.nudge} onChange={() => setReminder({ nudge: !r.nudge })} aria-label={t('Nudge me when I skip a planned workout')} />
     </Row>
@@ -1303,12 +1316,18 @@ function NudgeRows({ S, setReminder }) {
         value={toneOf(r)} onChange={v => setReminder({ tone: v })}
         options={NUDGE_TONES.map(k => ({ value: k, label: toneLabel(k), subtitle: t(NUDGE_COPY[k].title) }))} />
     )}
+    {r.nudge && (
+      <Row icon="repeat" iconTint="var(--red)" title={t('Keep nudging me')} subtitle={t('No break after 3 missed days in a row.')}>
+        <Switch checked={r.relentless === true} onChange={() => setReminder({ relentless: r.relentless !== true })} aria-label={t('Keep nudging me')} />
+      </Row>
+    )}
   </>
 }
 const toneLabel = k => k === 'guilt' ? t('Guilt trip') : k === 'drill' ? t('Drill sergeant') : t('Friendly')
-const nudgeNote = S => S.reminder?.nudge
-  ? ' ' + t('One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30. After 3 missed days in a row it goes quiet until your next workout.')
-  : ''
+const nudgeNote = S => !S.reminder?.nudge ? ''
+  : S.reminder.relentless === true
+    ? ' ' + t('One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30, every time you miss one.')
+    : ' ' + t('One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30. After 3 missed days in a row it goes quiet until your next workout.')
 
 function PushCard({ S, update, toast }) {
   const [on, setOn] = useState(false)
@@ -1375,7 +1394,7 @@ function PushCard({ S, update, toast }) {
         </Row>
       )}
       {on && S.reminder?.on && (
-        <NudgeRows S={S} setReminder={patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
+        <NudgeRows server S={S} setReminder={patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
       )}
     </Section>
     {on && <div style={{ marginTop: -12, marginBottom: 22 }}><Button size="sm" icon="bell" onClick={test}>{t('Send test notification')}</Button></div>}
