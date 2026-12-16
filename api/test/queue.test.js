@@ -2,7 +2,9 @@
 // server.js. Pure function, no server needed: the tick only calls this one export.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveRoutineId, pinState } from '../queue.js';
+import { effectiveRoutineId, pinState, weekTally, effectiveRoutineIds } from '../queue.js';
+import { weekTally as appWeekTally } from '../../frontend/src/lib/queue.js';
+import { effectiveRoutineIds as appEffectiveRoutineIds } from '../../frontend/src/lib/history.js';
 
 const routines = [
   { id: 'r1', name: 'Push' },
@@ -270,4 +272,87 @@ test('queue: a crafted state of any shape is read in time linear in its size', (
   assert.ok(within({ ...base, routines: ids(R).map(id => ({ id })), workouts: Array.from({ length: R }, () => ({ d: '2026-01-01', routineId: 'x' })), queue: { ids: ids(R), since: 9e15, startsOn: '2099-01-01' } }, '2099-01-02') < 1000);
   // a long weekday list against many routines
   assert.ok(within({ ...base, routines: ids(R).map(id => ({ id })), week: { 1: ids(R).map(i => i + 'x') } }, '2026-10-12') < 1000);
+});
+
+// --- weekTally and effectiveRoutineIds, for the Home Screen widget (widget.js) ---
+// The weekTally cases are lib/queue.test.js's own, word for word. The last test runs both copies
+// of each over the same profiles.
+
+const qRoutines = [{ id: 'd1', name: 'US W1 D1' }, { id: 'd2', name: 'US W1 D2' }, { id: 'd3', name: 'US W1 D3' }, { id: 'own', name: 'Core' }];
+const Q_SINCE = Date.parse('2026-09-07T08:00:00');
+const Q_TODAY = '2026-09-09';
+const Q = (over = {}) => ({
+  routines: qRoutines, workouts: [], week: {}, dayPlan: {},
+  queue: { ids: ['d1', 'd2', 'd3'], since: Q_SINCE, startsOn: '2026-09-07', label: 'US W1' },
+  ...over,
+});
+const qw = (over = {}) => ({ id: 'w', d: '2026-09-08', start: Q_SINCE + 3600000, routineIds: [], routineId: null, name: '', ...over });
+const ownW = (d, over = {}) => qw({ id: 'own-' + d, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['own'], name: 'Core', ...over });
+
+test('weekTally without a queue: this calendar week\'s workouts over the weekdays with a plan', () => {
+  const s = Q({ queue: null, week: { 1: ['own'], 3: ['own', 'd1'], 5: [] }, workouts: [ownW('2026-09-07'), ownW('2026-09-05')] });
+  assert.deepEqual(weekTally(s, Q_TODAY), { done: 1, planned: 2 });
+  assert.deepEqual(weekTally(Q({ queue: null }), Q_TODAY), { done: 0, planned: 0 });
+});
+
+test('weekTally: the own half of a merged session stays done after its routine is deleted', () => {
+  const noOwn = qRoutines.filter(r => r.id !== 'own');
+  const merged = qw({ routineIds: ['d1', 'own'], name: 'US W1 D1 + Core' });
+  assert.deepEqual(weekTally(Q({ routines: noOwn, workouts: [merged] }), Q_TODAY), { done: 2, planned: 3 });
+  assert.deepEqual(weekTally(Q({ routines: noOwn, week: { 3: ['own'] }, workouts: [merged] }), Q_TODAY), { done: 2, planned: 3 });
+  const split = [qw({ id: 'a', routineIds: ['d1'], name: 'US W1 D1' }), qw({ id: 'b', start: Q_SINCE + 7200000, routineIds: ['own'], name: 'Core' })];
+  assert.deepEqual(weekTally(Q({ routines: noOwn, workouts: split }), Q_TODAY), { done: 2, planned: 3 });
+});
+
+test('weekTally: a weekday pointing only at a deleted routine is not a planned day', () => {
+  assert.deepEqual(weekTally(Q({ queue: null, week: { 3: ['gone'] } }), Q_TODAY), { done: 0, planned: 0 });
+  assert.deepEqual(weekTally(Q({ queue: null, week: { 3: ['gone', 'own'], 5: 'gone' } }), Q_TODAY), { done: 0, planned: 1 });
+  assert.deepEqual(weekTally(Q({ week: { 3: ['gone'] } }), Q_TODAY), { done: 0, planned: 3 });
+});
+
+test('weekTally: a coach week alone counts its sessions by the DONE RULE, whatever week they fell in', () => {
+  assert.deepEqual(weekTally(Q(), Q_TODAY), { done: 0, planned: 3 });
+  assert.deepEqual(weekTally(Q({ workouts: [qw({ routineIds: ['d1'] })] }), Q_TODAY), { done: 1, planned: 3 });
+  const s = Q({ queue: { ...Q().queue, since: Q_SINCE - 7 * 86400000, startsOn: '2026-08-31' }, workouts: [qw({ routineIds: ['d1'], d: '2026-09-04', start: Q_SINCE - 5 * 86400000 })] });
+  assert.deepEqual(weekTally(s, Q_TODAY), { done: 1, planned: 3 });
+});
+
+test('weekTally: your own weekday rides along, and a merged session counts for both sides', () => {
+  assert.deepEqual(weekTally(Q({ week: { 3: ['own'] }, workouts: [qw({ routineIds: ['d1'] }), ownW('2026-09-09')] }), Q_TODAY), { done: 2, planned: 4 });
+  assert.deepEqual(weekTally(Q({ week: { 3: ['own'] }, workouts: [ownW('2026-09-02')] }), Q_TODAY), { done: 0, planned: 4 });
+  assert.deepEqual(weekTally(Q({ week: { 1: ['d1'], 3: ['d2'], 5: ['d3'] } }), Q_TODAY), { done: 0, planned: 3 });
+  assert.deepEqual(weekTally(Q({ week: { 1: ['d1', 'own'] } }), Q_TODAY), { done: 0, planned: 4 });
+  assert.deepEqual(weekTally(Q({ queue: { ...Q().queue, ids: ['d1', 'd2', 'gone'] }, week: { 5: ['gone'] } }), Q_TODAY), { done: 0, planned: 2 });
+  const week = [
+    qw({ id: 'mon', d: '2026-09-07', start: Q_SINCE + 3600000, routineIds: ['d1'], name: 'US W1 D1' }),
+    qw({ id: 'wed', d: '2026-09-09', start: Q_SINCE + 2 * 86400000, routineIds: ['d2', 'own'], name: 'US W1 D2 + Core' }),
+    qw({ id: 'fri', d: '2026-09-11', start: Q_SINCE + 4 * 86400000, routineIds: ['d3'], name: 'US W1 D3' }),
+  ];
+  assert.deepEqual(weekTally(Q({ week: { 3: ['own'] }, workouts: week }), '2026-09-13'), { done: 4, planned: 4 });
+});
+
+test('effectiveRoutineIds: override, then the queue\'s session with the weekday riding along, then the weekday', () => {
+  // 2026-09-09 is a Wednesday (3).
+  assert.deepEqual(effectiveRoutineIds(Q({ queue: null, week: { 3: ['own', 'd1'] } }), Q_TODAY), ['own', 'd1']);
+  assert.deepEqual(effectiveRoutineIds(Q({ week: { 3: ['own', 'd2'] } }), Q_TODAY), ['d1', 'own']);
+  assert.deepEqual(effectiveRoutineIds(Q({ week: { 3: ['own'] }, dayPlan: { [Q_TODAY]: 'rest' } }), Q_TODAY), []);
+  assert.deepEqual(effectiveRoutineIds(Q({ week: { 3: ['own'] }, dayPlan: { [Q_TODAY]: 'own' } }), Q_TODAY), ['own']);
+  assert.deepEqual(effectiveRoutineIds(Q({ dayPlan: { [Q_TODAY]: 'd3' } }), Q_TODAY), ['d3']);
+  assert.deepEqual(effectiveRoutineIds(Q({ week: { 3: ['gone'] }, queue: null }), Q_TODAY), []);
+});
+
+test('both copies agree on the tally and the plan, day by day', () => {
+  const profiles = [
+    Q(), Q({ queue: null, week: { 1: ['own'], 3: ['own', 'd1'] } }),
+    Q({ week: { 3: ['own'] }, workouts: [qw({ routineIds: ['d1'] }), ownW('2026-09-09')] }),
+    Q({ weekStart: 0, week: { 0: ['own'], 3: ['d2', 'own'] }, dayPlan: { '2026-09-10': 'd3', '2026-09-11': 'rest' }, workouts: [qw({ routineIds: ['d1'], name: 'US W1 D1' })] }),
+    Q({ queue: { ...Q().queue, startsOn: '2026-09-14' }, week: { 5: ['own'] } }),
+  ];
+  for (const S of profiles) {
+    for (let i = 0; i < 9; i++) {
+      const day = new Date(Date.parse('2026-09-06T12:00:00Z') + i * 86400000).toISOString().slice(0, 10);
+      assert.deepEqual(weekTally(S, day), appWeekTally(S, day), `weekTally ${day}`);
+      assert.deepEqual(effectiveRoutineIds(S, day), appEffectiveRoutineIds(S, day, day), `effectiveRoutineIds ${day}`);
+    }
+  }
 });
